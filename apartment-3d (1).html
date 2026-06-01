@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Animated 3BHK Apartment</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+background: #0a0a1a;
+overflow: hidden;
+font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+canvas { display: block; }
+
+/* UI Overlay */
+#ui-overlay {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+pointer-events: none;
+z-index: 10;
+}
+
+#title-bar {
+background: linear-gradient(135deg, rgba(30,30,60,0.9), rgba(20,20,50,0.85));
+backdrop-filter: blur(10px);
+padding: 15px 30px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 1px solid rgba(100,140,255,0.3);
+pointer-events: all;
+}
+
+#title-bar h1 {
+color: #fff;
+font-size: 22px;
+font-weight: 300;
+letter-spacing: 2px;
+}
+
+#title-bar h1 span {
+color: #64b5f6;
+font-weight: 600;
+}
+
+/* Controls Panel */
+#controls {
+position: fixed;
+bottom: 20px;
+left: 50%;
+transform: translateX(-50%);
+display: flex;
+gap: 10px;
+pointer-events: all;
+z-index: 10;
+background: rgba(20,20,50,0.85);
+backdrop-filter: blur(10px);
+padding: 12px 20px;
+border-radius: 50px;
+border: 1px solid rgba(100,140,255,0.3);
+}
+
+.ctrl-btn {
+background: rgba(100,140,255,0.15);
+color: #b0c4ff;
+border: 1px solid rgba(100,140,255,0.3);
+padding: 10px 18px;
+border-radius: 25px;
+cursor: pointer;
+font-size: 13px;
+transition: all 0.3s;
+white-space: nowrap;
+}
+
+.ctrl-btn:hover, .ctrl-btn.active {
+background: rgba(100,140,255,0.4);
+color: #fff;
+border-color: #64b5f6;
+box-shadow: 0 0 15px rgba(100,140,255,0.3);
+}
+
+/* Room Labels */
+#room-info {
+position: fixed;
+top: 80px;
+right: 20px;
+background: rgba(20,20,50,0.85);
+backdrop-filter: blur(10px);
+padding: 20px;
+border-radius: 15px;
+border: 1px solid rgba(100,140,255,0.3);
+pointer-events: all;
+z-index: 10;
+min-width: 200px;
+}
+
+#room-info h3 {
+color: #64b5f6;
+font-size: 14px;
+margin-bottom: 12px;
+letter-spacing: 1px;
+text-transform: uppercase;
+}
+
+.room-item {
+display: flex;
+align-items: center;
+gap: 8px;
+margin: 8px 0;
+color: #b0c4ff;
+font-size: 13px;
+cursor: pointer;
+padding: 5px 8px;
+border-radius: 8px;
+transition: all 0.3s;
+}
+
+.room-item:hover {
+background: rgba(100,140,255,0.15);
+color: #fff;
+}
+
+.room-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+flex-shrink: 0;
+}
+
+/* Loading screen */
+#loading {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: #0a0a1a;
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+z-index: 1000;
+transition: opacity 0.8s;
+}
+
+#loading h2 {
+color: #64b5f6;
+font-weight: 300;
+letter-spacing: 3px;
+margin-bottom: 30px;
+font-size: 24px;
+}
+
+.loader {
+width: 60px;
+height: 60px;
+border: 3px solid rgba(100,140,255,0.2);
+border-top-color: #64b5f6;
+border-radius: 50%;
+animation: spin 1s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Stats */
+#stats {
+position: fixed;
+bottom: 80px;
+right: 20px;
+color: #64b5f6;
+font-size: 12px;
+z-index: 10;
+text-align: right;
+opacity: 0.7;
+}
+
+/* Instructions */
+#instructions {
+position: fixed;
+bottom: 80px;
+left: 20px;
+color: rgba(176,196,255,0.6);
+font-size: 11px;
+z-index: 10;
+line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<div id="loading">
+<h2>LOADING 3D APARTMENT</h2>
+<div class="loader"></div>
+</div>
+
+<div id="ui-overlay">
+<div id="title-bar">
+<h1><span>3 BHK</span> Luxury Apartment — 3D Walkthrough</h1>
+<div style="color:#b0c4ff; font-size:13px;">1450 sq.ft • Interactive 3D</div>
+</div>
+</div>
+
+<div id="room-info">
+<h3>🏠 Room Legend</h3>
+<div class="room-item" onclick="focusRoom('living')"><div class="room-dot" style="background:#64b5f6"></div>Living Room</div>
+<div class="room-item" onclick="focusRoom('kitchen')"><div class="room-dot" style="background:#ffb74d"></div>Kitchen & Dining</div>
+<div class="room-item" onclick="focusRoom('master')"><div class="room-dot" style="background:#81c784"></div>Master Bedroom</div>
+<div class="room-item" onclick="focusRoom('bed2')"><div class="room-dot" style="background:#ce93d8"></div>Bedroom 2</div>
+<div class="room-item" onclick="focusRoom('bed3')"><div class="room-dot" style="background:#ef9a9a"></div>Bedroom 3</div>
+<div class="room-item" onclick="focusRoom('bath1')"><div class="room-dot" style="background:#80cbc4"></div>Bathroom 1</div>
+<div class="room-item" onclick="focusRoom('bath2')"><div class="room-dot" style="background:#a5d6a7"></div>Bathroom 2</div>
+<div class="room-item" onclick="focusRoom('bath3')"><div class="room-dot" style="background:#ffe082"></div>Bathroom 3</div>
+<div class="room-item" onclick="focusRoom('balcony')"><div class="room-dot" style="background:#90caf9"></div>Balcony</div>
+</div>
+
+<div id="controls">
+<button class="ctrl-btn active" onclick="setView('orbit')">🔄 Orbit</button>
+<button class="ctrl-btn" onclick="setView('top')">📐 Top View</button>
+<button class="ctrl-btn" onclick="setView('walkthrough')">🚶 Walkthrough</button>
+<button class="ctrl-btn" onclick="toggleRoof()">🏗️ Toggle Roof</button>
+<button class="ctrl-btn" onclick="toggleLights()">💡 Lights</button>
+<button class="ctrl-btn" onclick="explodeView()">💥 Explode</button>
+</div>
+
+<div id="instructions">
+🖱️ Left Click + Drag → Rotate<br>
+🖱️ Right Click + Drag → Pan<br>
+🔍 Scroll → Zoom<br>
+📌 Click rooms to focus
+</div>
+
+<canvas id="canvas3d"></canvas>
+
+<script>
+// ============================================================
+// FULL 3D ENGINE — No external dependencies
+// ============================================================
+
+const canvas = document.getElementById('canvas3d');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ---- Math utilities ----
+const PI = Math.PI, TAU = PI * 2;
+const sin = Math.sin, cos = Math.cos, tan = Math.tan, abs = Math.abs;
+const min = Math.min, max = Math.max, sqrt = Math.sqrt, floor = Math.floor;
+
+function v3(x=0,y=0,z=0) { return {x,y,z}; }
+function v3add(a,b) { return v3(a.x+b.x, a.y+b.y, a.z+b.z); }
+function v3sub(a,b) { return v3(a.x-b.x, a.y-b.y, a.z-b.z); }
+function v3mul(a,s) { return v3(a.x*s, a.y*s, a.z*s); }
+function v3dot(a,b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+function v3cross(a,b) { return v3(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x); }
+function v3len(a) { return sqrt(a.x*a.x+a.y*a.y+a.z*a.z); }
+function v3norm(a) { let l=v3len(a)||1; return v3(a.x/l,a.y/l,a.z/l); }
+function v3lerp(a,b,t) { return v3(a.x+(b.x-a.x)*t, a.y+(b.y-a.y)*t, a.z+(b.z-a.z)*t); }
+
+// ---- Camera ----
+let cam = {
+    rx: -0.5,   // pitch
+    ry: 0.6,    // yaw
+    dist: 35,
+    tx: 0, ty: 2, tz: 0,  // target
+    fov: 60
+};
+
+let targetCam = { ...cam };
+let showRoof = false;
+let lightsOn = true;
+let exploded = false;
+let currentView = 'orbit';
+let walkthroughT = 0;
+
+// ---- Projection ----
+function project(p) {
+    // Rotate around target
+    let dx = p.x - cam.tx, dy = p.y - cam.ty, dz = p.z - cam.tz;
+
+    // Apply camera orbit
+    let cy = cos(cam.ry), sy = sin(cam.ry);
+    let cx = cos(cam.rx), sx = sin(cam.rx);
+
+    let x1 = dx * cy - dz * sy;
+    let z1 = dx * sy + dz * cy;
+    let y1 = dy;
+
+    let y2 = y1 * cx - z1 * sx;
+    let z2 = y1 * sx + z1 * cx;
+    let x2 = x1;
+
+    z2 += cam.dist;
+
+    if (z2 < 0.5) return null;
+
+    let f = (H * 0.8) / (2 * tan(cam.fov * PI / 360));
+    let sx2 = W/2 + (x2 / z2) * f;
+    let sy2 = H/2 - (y2 / z2) * f;
+
+    return { x: sx2, y: sy2, z: z2 };
+}
+
+// ---- 3D Face ----
+function createFace(vertices, color, opacity=1) {
+    return { vertices, color, opacity };
+}
+
+// ---- Box geometry ----
+function createBox(cx, cy, cz, sx, sy, sz, color, opacity=1) {
+    let hx=sx/2, hy=sy/2, hz=sz/2;
+    let v = [
+        v3(cx-hx,cy-hy,cz-hz), v3(cx+hx,cy-hy,cz-hz),
+        v3(cx+hx,cy+hy,cz-hz), v3(cx-hx,cy+hy,cz-hz),
+        v3(cx-hx,cy-hy,cz+hz), v3(cx+hx,cy-hy,cz+hz),
+        v3(cx+hx,cy+hy,cz+hz), v3(cx-hx,cy+hy,cz+hz),
+    ];
+    let faces = [
+        createFace([v[0],v[1],v[2],v[3]], shadeColor(color, -0.1), opacity), // front
+        createFace([v[5],v[4],v[7],v[6]], shadeColor(color, -0.05), opacity), // back
+        createFace([v[4],v[0],v[3],v[7]], shadeColor(color, -0.2), opacity), // left
+        createFace([v[1],v[5],v[6],v[2]], shadeColor(color, 0.0), opacity),  // right
+        createFace([v[3],v[2],v[6],v[7]], shadeColor(color, 0.15), opacity), // top
+        createFace([v[4],v[5],v[1],v[0]], shadeColor(color, -0.25), opacity),// bottom
+    ];
+    return faces;
+}
+
+function shadeColor(color, percent) {
+    let r = parseInt(color.slice(1,3),16);
+    let g = parseInt(color.slice(3,5),16);
+    let b = parseInt(color.slice(5,7),16);
+    r = min(255, max(0, floor(r * (1 + percent))));
+    g = min(255, max(0, floor(g * (1 + percent))));
+    b = min(255, max(0, floor(b * (1 + percent))));
+    return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+}
+
+// ---- Build Apartment ----
+let allFaces = [];
+let roomPositions = {};
+
+function buildApartment() {
+    allFaces = [];
+
+    const floorY = 0;
+    const wallH = 3.5;
+    const wallT = 0.15;
+    const explodeOffset = exploded ? 2 : 0;
+
+    // ==================== FLOOR ====================
+    // Main floor slab
+    allFaces.push(...createBox(0, -0.15, 0, 22, 0.3, 16, '#2c2c3a'));
+
+    // ==================== OUTER WALLS ====================
+    // Front wall (z = -8)
+    allFaces.push(...createBox(0, wallH/2, -8+wallT/2, 22, wallH, wallT, '#e8e0d4'));
+    // Back wall (z = 8)
+    allFaces.push(...createBox(0, wallH/2, 8-wallT/2, 22, wallH, wallT, '#e8e0d4'));
+    // Left wall (x = -11)
+    allFaces.push(...createBox(-11+wallT/2, wallH/2, 0, wallT, wallH, 16, '#ddd5c9'));
+    // Right wall (x = 11)
+    allFaces.push(...createBox(11-wallT/2, wallH/2, 0, wallT, wallH, 16, '#ddd5c9'));
+
+    // ==================== LIVING ROOM ====================
+    // Position: front-left area (-11 to -1, -8 to 0)
+    roomPositions['living'] = v3(-6, 2, -4);
+
+    // Floor - living room (wooden)
+    allFaces.push(...createBox(-6, 0.01, -4, 9.7, 0.02, 7.7, '#8B6914'));
+
+    // Sofa (L-shaped)
+    allFaces.push(...createBox(-8, 0.4, -6.5, 4, 0.8, 1.2, '#4a6fa5'));  // seat
+    allFaces.push(...createBox(-8, 1.0, -7.2, 4, 0.5, 0.3, '#3d5d8a'));  // back
+    allFaces.push(...createBox(-9.7, 0.4, -5.5, 1.2, 0.8, 1.5, '#4a6fa5'));  // L part
+    allFaces.push(...createBox(-10.1, 1.0, -5.5, 0.3, 0.5, 1.5, '#3d5d8a'));  // L back
+
+    // Coffee table
+    allFaces.push(...createBox(-6, 0.35, -5, 2.5, 0.08, 1.2, '#654321'));
+    allFaces.push(...createBox(-7, 0.17, -5.4, 0.08, 0.35, 0.08, '#555'));
+    allFaces.push(...createBox(-5, 0.17, -5.4, 0.08, 0.35, 0.08, '#555'));
+    allFaces.push(...createBox(-7, 0.17, -4.6, 0.08, 0.35, 0.08, '#555'));
+    allFaces.push(...createBox(-5, 0.17, -4.6, 0.08, 0.35, 0.08, '#555'));
+
+    // TV Unit
+    allFaces.push(...createBox(-3, 0.5, -7.5, 3, 1.0, 0.5, '#3a3a4a'));
+    // TV Screen
+    allFaces.push(...createBox(-3, 1.6, -7.6, 2.8, 1.6, 0.05, '#111122'));
+    allFaces.push(...createBox(-3, 1.6, -7.62, 2.6, 1.4, 0.02, '#1a2a4a'));
+
+    // Rug
+    allFaces.push(...createBox(-6, 0.02, -5, 4, 0.01, 2.5, '#8B4513'));
+
+    // Armchair
+    allFaces.push(...createBox(-3.5, 0.45, -3, 1, 0.9, 1, '#c4956a'));
+    allFaces.push(...createBox(-3.5, 1.1, -3.5, 1, 0.4, 0.15, '#b0845a'));
+
+    // ==================== KITCHEN & DINING ====================
+    // Position: front-right (-1 to 11, -8 to -2)
+    roomPositions['kitchen'] = v3(5, 2, -5);
+
+    // Kitchen floor
+    allFaces.push(...createBox(5, 0.01, -5, 11.7, 0.02, 5.7, '#d4c8b0'));
+
+    // Kitchen divider wall
+    allFaces.push(...createBox(-1, wallH/2, -4, wallT, wallH, 8, '#ddd5c9'));
+
+    // Kitchen counter (L-shape along right and back wall)
+    allFaces.push(...createBox(9, 0.5, -5, 3.8, 1.0, 5.7, '#f5f0e8'));
+    allFaces.push(...createBox(9, 1.02, -5, 3.8, 0.04, 5.7, '#2d2d3d'));  // countertop
+
+    // Upper cabinets
+    allFaces.push(...createBox(10, 2.5, -7, 1.8, 1.2, 0.5, '#c4a882'));
+    allFaces.push(...createBox(8, 2.5, -7, 1.5, 1.2, 0.5, '#c4a882'));
+
+    // Stove (burners)
+    allFaces.push(...createBox(9.5, 1.08, -6.5, 0.8, 0.06, 0.8, '#333'));
+    allFaces.push(...createBox(9.5, 1.12, -6.5, 0.3, 0.02, 0.3, '#666'));
+
+    // Sink
+    allFaces.push(...createBox(8, 1.0, -4, 0.8, 0.15, 0.6, '#aab'));
+
+    // Refrigerator
+    allFaces.push(...createBox(10.2, 1.0, -3, 1.2, 2.0, 0.9, '#d0d0d8'));
+    allFaces.push(...createBox(10.2, 1.8, -2.53, 1.1, 0.02, 0.02, '#888'));
+
+    // Dining table
+    allFaces.push(...createBox(3, 0.45, -5, 2.5, 0.06, 1.5, '#8B6914'));
+    // Dining legs
+    allFaces.push(...createBox(2, 0.22, -5.5, 0.08, 0.44, 0.08, '#654321'));
+    allFaces.push(...createBox(4, 0.22, -5.5, 0.08, 0.44, 0.08, '#654321'));
+    allFaces.push(...createBox(2, 0.22, -4.5, 0.08, 0.44, 0.08, '#654321'));
+    allFaces.push(...createBox(4, 0.22, -4.5, 0.08, 0.44, 0.08, '#654321'));
+    // Chairs
+    allFaces.push(...createBox(2, 0.3, -6.2, 0.6, 0.06, 0.6, '#a0522d'));
+    allFaces.push(...createBox(2, 0.7, -6.5, 0.6, 0.7, 0.06, '#a0522d'));
+    allFaces.push(...createBox(4, 0.3, -6.2, 0.6, 0.06, 0.6, '#a0522d'));
+    allFaces.push(...createBox(4, 0.7, -6.5, 0.6, 0.7, 0.06, '#a0522d'));
+    allFaces.push(...createBox(2, 0.3, -3.8, 0.6, 0.06, 0.6, '#a0522d'));
+    allFaces.push(...createBox(4, 0.3, -3.8, 0.6, 0.06, 0.6, '#a0522d'));
+
+    // ==================== INNER CORRIDOR / HALLWAY ====================
+    // Hallway divider from living to bedrooms
+    allFaces.push(...createBox(-6, wallH/2, 0, 10, wallH, wallT, '#ddd5c9'));
+    // Kitchen back wall
+    allFaces.push(...createBox(5, wallH/2, -2, 12, wallH, wallT, '#ddd5c9'));
+
+    // Door opening in corridor wall (just leave gap - we'll make partial walls)
+
+    // ==================== MASTER BEDROOM ====================
+    // Position: back-left (-11 to -3, 0 to 8)
+    roomPositions['master'] = v3(-7, 2, 4 + explodeOffset);
+
+    let mOff = explodeOffset;
+    // Floor
+    allFaces.push(...createBox(-7, 0.01, 4+mOff, 7.7, 0.02, 7.7, '#9e8c72'));
+
+    // Bedroom wall
+    allFaces.push(...createBox(-3, wallH/2, 4+mOff, wallT, wallH, 8, '#e8ddd0'));
+
+    // Bed
+    allFaces.push(...createBox(-7.5, 0.15, 5+mOff, 2.2, 0.3, 3, '#654321'));  // frame
+    allFaces.push(...createBox(-7.5, 0.45, 5+mOff, 2.0, 0.25, 2.8, '#f0f0f0'));  // mattress
+    allFaces.push(...createBox(-7.5, 0.7, 5+mOff, 2.0, 0.12, 2.4, '#4a6f8a'));  // bedsheet
+    allFaces.push(...createBox(-7.5, 0.85, 3.7+mOff, 2.0, 0.2, 0.4, '#fff'));  // pillows
+    allFaces.push(...createBox(-8.1, 0.8, 3.5+mOff, 0.6, 0.15, 0.5, '#ddd'));
+    allFaces.push(...createBox(-6.9, 0.8, 3.5+mOff, 0.6, 0.15, 0.5, '#ddd'));
+    // Headboard
+    allFaces.push(...createBox(-7.5, 1.2, 3.4+mOff, 2.2, 1.0, 0.12, '#5a3a1a'));
+
+    // Wardrobe
+    allFaces.push(...createBox(-10.3, 1.2, 5.5+mOff, 1.0, 2.4, 2.5, '#7a5a3a'));
+    allFaces.push(...createBox(-10.3, 1.2, 5.48+mOff, 0.04, 2.2, 0.04, '#8a6a4a'));
+
+    // Bedside tables
+    allFaces.push(...createBox(-9.2, 0.3, 3.5+mOff, 0.6, 0.6, 0.5, '#8B6914'));
+    allFaces.push(...createBox(-5.8, 0.3, 3.5+mOff, 0.6, 0.6, 0.5, '#8B6914'));
+
+    // Lamp on bedside
+    allFaces.push(...createBox(-9.2, 0.75, 3.5+mOff, 0.1, 0.3, 0.1, '#bbb'));
+    allFaces.push(...createBox(-9.2, 1.0, 3.5+mOff, 0.35, 0.25, 0.35, lightsOn ? '#ffe4a0' : '#aa9060'));
+
+    // Dresser
+    allFaces.push(...createBox(-5, 0.5, 7.2+mOff, 1.8, 1.0, 0.7, '#8B6914'));
+    // Mirror
+    allFaces.push(...createBox(-5, 1.8, 7.65+mOff, 1.2, 1.2, 0.05, '#aaccdd'));
+
+    // ==================== BEDROOM 2 ====================
+    roomPositions['bed2'] = v3(2, 2, 3 + explodeOffset);
+
+    let b2Off = explodeOffset;
+    // Floor
+    allFaces.push(...createBox(2, 0.01, 3+b2Off, 5.7, 0.02, 5.7, '#a89080'));
+
+    // Walls
+    allFaces.push(...createBox(5, wallH/2, 3+b2Off, wallT, wallH, 6, '#e0d8cc'));
+
+    // Single Bed
+    allFaces.push(...createBox(1.5, 0.15, 3.5+b2Off, 1.8, 0.3, 2.5, '#654321'));
+    allFaces.push(...createBox(1.5, 0.4, 3.5+b2Off, 1.6, 0.2, 2.3, '#e8e8e8'));
+    allFaces.push(...createBox(1.5, 0.55, 3.5+b2Off, 1.6, 0.1, 2.0, '#9b59b6'));
+    allFaces.push(...createBox(1.5, 0.65, 2.5+b2Off, 1.4, 0.15, 0.35, '#fff'));
+    // Headboard
+    allFaces.push(...createBox(1.5, 1.0, 2.2+b2Off, 1.8, 0.8, 0.1, '#5a3a1a'));
+
+    // Study desk
+    allFaces.push(...createBox(3.8, 0.45, 1+b2Off, 1.8, 0.05, 0.8, '#c4a060'));
+    allFaces.push(...createBox(3.8, 0.22, 0.7+b2Off, 0.06, 0.45, 0.06, '#aa8040'));
+    allFaces.push(...createBox(3.8, 0.22, 1.3+b2Off, 0.06, 0.45, 0.06, '#aa8040'));
+    // Chair
+    allFaces.push(...createBox(3.8, 0.3, 1.8+b2Off, 0.5, 0.05, 0.5, '#555'));
+    allFaces.push(...createBox(3.8, 0.7, 2.05+b2Off, 0.5, 0.5, 0.05, '#555'));
+
+    // Bookshelf
+    allFaces.push(...createBox(0, 1.5, 0.5+b2Off, 0.8, 2.5, 0.4, '#8B6914'));
+    allFaces.push(...createBox(0, 1.0, 0.5+b2Off, 0.6, 0.2, 0.3, '#e74c3c'));
+    allFaces.push(...createBox(0, 1.5, 0.5+b2Off, 0.5, 0.2, 0.3, '#3498db'));
+    allFaces.push(...createBox(0, 2.0, 0.5+b2Off, 0.55, 0.2, 0.3, '#2ecc71'));
+
+    // ==================== BEDROOM 3 ====================
+    roomPositions['bed3'] = v3(8, 2, 4 + explodeOffset);
+
+    let b3Off = explodeOffset;
+    // Floor
+    allFaces.push(...createBox(8, 0.01, 4+b3Off, 5.7, 0.02, 7.7, '#a08878'));
+
+    // Bed
+    allFaces.push(...createBox(8.5, 0.15, 5+b3Off, 1.8, 0.3, 2.5, '#654321'));
+    allFaces.push(...createBox(8.5, 0.4, 5+b3Off, 1.6, 0.2, 2.3, '#f0f0f0'));
+    allFaces.push(...createBox(8.5, 0.55, 5+b3Off, 1.6, 0.1, 2.0, '#e74c3c'));
+    allFaces.push(...createBox(8.5, 0.65, 3.9+b3Off, 1.4, 0.15, 0.35, '#fff'));
+    // Headboard
+    allFaces.push(...createBox(8.5, 1.0, 3.6+b3Off, 1.8, 0.8, 0.1, '#5a3a1a'));
+
+    // Small wardrobe
+    allFaces.push(...createBox(10.3, 1.0, 6+b3Off, 1.0, 2.0, 2.0, '#7a5a3a'));
+
+    // Bedside table
+    allFaces.push(...createBox(6.8, 0.3, 3.8+b3Off, 0.5, 0.6, 0.5, '#8B6914'));
+
+    // Toy shelf / decor for kid's room
+    allFaces.push(...createBox(6, 1.2, 7.5+b3Off, 1.5, 2.0, 0.4, '#fff'));
+    allFaces.push(...createBox(5.7, 0.8, 7.5+b3Off, 0.3, 0.3, 0.3, '#ff6b6b'));
+    allFaces.push(...createBox(6.3, 0.8, 7.5+b3Off, 0.25, 0.25, 0.25, '#4ecdc4'));
+    allFaces.push(...createBox(6, 1.3, 7.5+b3Off, 0.2, 0.2, 0.2, '#ffe66d'));
+
+    // ==================== BATHROOM 1 (en-suite master) ====================
+    roomPositions['bath1'] = v3(-9.5, 2, 7.5 + explodeOffset);
+
+    let bt1Off = explodeOffset;
+    allFaces.push(...createBox(-9.5, 0.01, 7.5+bt1Off, 2.7, 0.02, 2.7, '#b0d0d0'));
+    // Walls
+    allFaces.push(...createBox(-8.2, wallH/2, 7.5+bt1Off, wallT, wallH, 2.7, '#c8e0e0'));
+    allFaces.push(...createBox(-9.5, wallH/2, 6.15+bt1Off, 2.7, wallH, wallT, '#c8e0e0'));
+
+    // Toilet
+    allFaces.push(...createBox(-10.2, 0.25, 7.2+bt1Off, 0.5, 0.5, 0.7, '#f0f0f0'));
+    allFaces.push(...createBox(-10.2, 0.55, 7.0+bt1Off, 0.5, 0.1, 0.5, '#e8e8e8'));
+    // Tank
+    allFaces.push(...createBox(-10.2, 0.5, 7.55+bt1Off, 0.45, 0.5, 0.2, '#f0f0f0'));
+
+    // Shower
+    allFaces.push(...createBox(-9, 0.01, 7.8+bt1Off, 1.2, 0.05, 1.2, '#90b0b0'));
+    allFaces.push(...createBox(-9, 2.2, 7.8+bt1Off, 0.1, 0.1, 0.3, '#ccc'));
+
+    // Sink
+    allFaces.push(...createBox(-8.5, 0.6, 6.5+bt1Off, 0.6, 0.15, 0.4, '#e8e8e8'));
+    allFaces.push(...createBox(-8.5, 0.9, 6.3+bt1Off, 0.5, 0.5, 0.03, '#aaccdd'));
+
+    // ==================== BATHROOM 2 ====================
+    roomPositions['bath2'] = v3(0.5, 2, 6.5 + explodeOffset);
+
+    let bt2Off = explodeOffset;
+    allFaces.push(...createBox(0.5, 0.01, 6.5+bt2Off, 2.5, 0.02, 2.7, '#b0c8b0'));
+    allFaces.push(...createBox(0.5, wallH/2, 5.15+bt2Off, 2.5, wallH, wallT, '#c8d8c8'));
+    allFaces.push(...createBox(-0.6, wallH/2, 6.5+bt2Off, wallT, wallH, 2.7, '#c8d8c8'));
+    allFaces.push(...createBox(1.6, wallH/2, 6.5+bt2Off, wallT, wallH, 2.7, '#c8d8c8'));
+
+    allFaces.push(...createBox(0.2, 0.25, 7.2+bt2Off, 0.5, 0.5, 0.6, '#f0f0f0'));
+    allFaces.push(...createBox(0.2, 0.5, 7.5+bt2Off, 0.4, 0.5, 0.2, '#f0f0f0'));
+    allFaces.push(...createBox(1, 0.6, 5.5+bt2Off, 0.5, 0.15, 0.4, '#e8e8e8'));
+
+    // ==================== BATHROOM 3 ====================
+    roomPositions['bath3'] = v3(8, 2, 7.5 + explodeOffset);
+
+    let bt3Off = explodeOffset;
+    allFaces.push(...createBox(10, 0.01, 7.5+bt3Off, 1.7, 0.02, 2.7, '#d0c8b0'));
+    allFaces.push(...createBox(9.15, wallH/2, 7.5+bt3Off, wallT, wallH, 2.7, '#d8d0c0'));
+    allFaces.push(...createBox(10, wallH/2, 6.15+bt3Off, 1.7, wallH, wallT, '#d8d0c0'));
+
+    allFaces.push(...createBox(10.3, 0.25, 7.5+bt3Off, 0.5, 0.5, 0.6, '#f0f0f0'));
+    allFaces.push(...createBox(10.3, 0.5, 7.8+bt3Off, 0.4, 0.5, 0.2, '#f0f0f0'));
+    allFaces.push(...createBox(9.5, 0.6, 6.5+bt3Off, 0.5, 0.15, 0.4, '#e8e8e8'));
+
+    // ==================== BALCONY ====================
+    roomPositions['balcony'] = v3(-8, 2, -9);
+
+    // Balcony floor
+    allFaces.push(...createBox(-7, -0.1, -9.5, 6, 0.15, 2.5, '#8a8a7a'));
+    // Railing
+    allFaces.push(...createBox(-7, 0.6, -10.7, 6, 0.08, 0.08, '#888'));
+    allFaces.push(...createBox(-7, 0.3, -10.7, 6, 0.08, 0.08, '#888'));
+    // Railing posts
+    for (let i = -10; i <= -4; i += 0.8) {
+        allFaces.push(...createBox(i, 0.35, -10.7, 0.06, 0.7, 0.06, '#999'));
+    }
+    allFaces.push(...createBox(-4, wallH/2, -9.5, wallT, wallH, 2.5, '#ddd5c9'));
+    allFaces.push(...createBox(-10, wallH/2, -9.5, wallT, wallH, 2.5, '#ddd5c9'));
+
+    // Plants
+    allFaces.push(...createBox(-9, 0.25, -10, 0.4, 0.5, 0.4, '#8B4513'));
+    allFaces.push(...createBox(-9, 0.65, -10, 0.5, 0.4, 0.5, '#228B22'));
+    allFaces.push(...createBox(-9, 0.95, -10, 0.35, 0.3, 0.35, '#2d9e2d'));
+
+    allFaces.push(...createBox(-5, 0.2, -10, 0.35, 0.4, 0.35, '#8B4513'));
+    allFaces.push(...createBox(-5, 0.55, -10, 0.45, 0.35, 0.45, '#1e8c1e'));
+
+    // ==================== CEILING / ROOF ====================
+    if (showRoof) {
+        allFaces.push(...createBox(0, wallH + 0.1, 0, 22, 0.2, 16, '#e8e0d4', 0.6));
+    }
+
+    // ==================== LIGHT FIXTURES ====================
+    if (lightsOn) {
+        // Ceiling lights (glowing)
+        allFaces.push(...createBox(-6, wallH - 0.1, -4, 0.8, 0.1, 0.8, '#fffde0'));
+        allFaces.push(...createBox(5, wallH - 0.1, -5, 0.6, 0.1, 0.6, '#fffde0'));
+        allFaces.push(...createBox(-7, wallH - 0.1, 4, 0.7, 0.1, 0.7, '#fffde0'));
+        allFaces.push(...createBox(2, wallH - 0.1, 3, 0.6, 0.1, 0.6, '#fffde0'));
+        allFaces.push(...createBox(8, wallH - 0.1, 4, 0.6, 0.1, 0.6, '#fffde0'));
+    }
+
+    // ==================== WINDOWS ====================
+    // Living room window (front wall)
+    allFaces.push(...createBox(-7, 2, -7.9, 2.5, 1.8, 0.05, '#aaddee', 0.5));
+    allFaces.push(...createBox(-7, 2, -7.88, 0.04, 1.8, 0.02, '#888'));
+    allFaces.push(...createBox(-7, 2, -7.88, 2.5, 0.04, 0.02, '#888'));
+
+    // Kitchen window
+    allFaces.push(...createBox(5, 2, -7.9, 2, 1.5, 0.05, '#aaddee', 0.5));
+
+    // Master bedroom window (back wall)
+    allFaces.push(...createBox(-7, 2, 7.9, 2.5, 1.8, 0.05, '#aaddee', 0.5));
+
+    // Bedroom 3 window
+    allFaces.push(...createBox(8, 2, 7.9, 2, 1.5, 0.05, '#aaddee', 0.5));
+
+    // Side windows
+    allFaces.push(...createBox(-10.9, 2, 4, 0.05, 1.5, 2, '#aaddee', 0.5));
+    allFaces.push(...createBox(10.9, 2, -5, 0.05, 1.5, 1.5, '#aaddee', 0.5));
+
+    // ==================== ENTRANCE DOOR ====================
+    allFaces.push(...createBox(-2, 1.2, -7.9, 1.2, 2.4, 0.15, '#5a3a1a'));
+    allFaces.push(...createBox(-1.6, 1.2, -7.85, 0.08, 0.08, 0.1, '#c8a82e'));  // handle
+
+    // ==================== INTERNAL DOORS ====================
+    // Door to master bedroom
+    allFaces.push(...createBox(-5, 1.1, 0.05, 0.9, 2.2, 0.12, '#8B6914', 0.8));
+    // Door to bedroom 2
+    allFaces.push(...createBox(1, 1.1, 0.05, 0.8, 2.2, 0.12, '#8B6914', 0.8));
+    // Door to bedroom 3
+    allFaces.push(...createBox(7, 1.1, -1.95, 0.8, 2.2, 0.12, '#8B6914', 0.8));
+
+    // ==================== DECORATIVE ELEMENTS ====================
+    // Wall art in living room
+    allFaces.push(...createBox(-9, 2.2, -7.85, 1.2, 0.8, 0.04, '#2c3e50'));
+    allFaces.push(...createBox(-9, 2.2, -7.83, 1.0, 0.6, 0.02, '#e67e22'));
+
+    // Kitchen art
+    allFaces.push(...createBox(2, 2.2, -7.85, 0.8, 0.8, 0.04, '#2c3e50'));
+    allFaces.push(...createBox(2, 2.2, -7.83, 0.6, 0.6, 0.02, '#27ae60'));
+
+    // Flower vase on coffee table
+    allFaces.push(...createBox(-6, 0.55, -5, 0.15, 0.3, 0.15, '#c0392b'));
+    allFaces.push(...createBox(-6, 0.8, -5, 0.2, 0.15, 0.2, '#27ae60'));
+}
+
+// ---- Render face ----
+function renderFace(face, time) {
+    let projected = face.vertices.map(v => project(v));
+    if (projected.some(p => p === null)) return null;
+
+    // Calculate face center depth for sorting
+    let avgZ = projected.reduce((s,p) => s + p.z, 0) / projected.length;
+
+    // Backface culling
+    let v0 = projected[0], v1 = projected[1], v2 = projected[2];
+    let cross = (v1.x - v0.x) * (v2.y - v0.y) - (v1.y - v0.y) * (v2.x - v0.x);
+    if (cross > 0) return null;
+
+    return { projected, color: face.color, opacity: face.opacity, z: avgZ };
+}
+
+// ---- Main render loop ----
+let time = 0;
+let frameCount = 0;
+let lastFps = 0;
+let lastFpsTime = 0;
+
+function render() {
+    time += 0.016;
+    frameCount++;
+
+    // Smooth camera
+    cam.rx += (targetCam.rx - cam.rx) * 0.06;
+    cam.ry += (targetCam.ry - cam.ry) * 0.06;
+    cam.dist += (targetCam.dist - cam.dist) * 0.06;
+    cam.tx += (targetCam.tx - cam.tx) * 0.06;
+    cam.ty += (targetCam.ty - cam.ty) * 0.06;
+    cam.tz += (targetCam.tz - cam.tz) * 0.06;
+
+    // Auto-rotate in orbit mode
+    if (currentView === 'orbit' && !isDragging) {
+        targetCam.ry += 0.002;
+    }
+
+    // Walkthrough animation
+    if (currentView === 'walkthrough') {
+        walkthroughT += 0.003;
+        let t = walkthroughT % 1;
+        let path = [
+            v3(-2, 2, -7),   // entrance
+            v3(-6, 2, -4),   // living room
+            v3(3, 2, -5),    // kitchen
+            v3(-7, 2, 4),    // master bedroom
+            v3(2, 2, 3),     // bedroom 2
+            v3(8, 2, 4),     // bedroom 3
+            v3(-8, 2, -9),   // balcony
+        ];
+        let idx = floor(t * path.length);
+        let nextIdx = (idx + 1) % path.length;
+        let localT = (t * path.length) % 1;
+        let pos = v3lerp(path[idx], path[nextIdx], localT);
+        targetCam.tx = pos.x;
+        targetCam.ty = 1.5;
+        targetCam.tz = pos.z;
+        targetCam.dist = 12;
+        targetCam.rx = -0.3;
+        targetCam.ry += 0.005;
+    }
+
+    // Rebuild apartment if needed
+    buildApartment();
+
+    // Clear
+    let gradient = ctx.createLinearGradient(0, 0, 0, H);
+    gradient.addColorStop(0, '#0a0a2e');
+    gradient.addColorStop(0.5, '#1a1a3e');
+    gradient.addColorStop(1, '#0a0a1a');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw grid floor
+    ctx.strokeStyle = 'rgba(100,140,255,0.06)';
+    ctx.lineWidth = 1;
+    for (let gx = -20; gx <= 20; gx += 2) {
+        let p1 = project(v3(gx, -0.3, -20));
+        let p2 = project(v3(gx, -0.3, 20));
+        if (p1 && p2) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+    }
+    for (let gz = -20; gz <= 20; gz += 2) {
+        let p1 = project(v3(-20, -0.3, gz));
+        let p2 = project(v3(20, -0.3, gz));
+        if (p1 && p2) {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+    }
+
+    // Process and sort faces
+    let renderList = [];
+    for (let face of allFaces) {
+        let r = renderFace(face, time);
+        if (r) renderList.push(r);
+    }
+    renderList.sort((a, b) => b.z - a.z);
+
+    // Draw faces
+    for (let r of renderList) {
+        ctx.beginPath();
+        ctx.moveTo(r.projected[0].x, r.projected[0].y);
+        for (let i = 1; i < r.projected.length; i++) {
+            ctx.lineTo(r.projected[i].x, r.projected[i].y);
+        }
+        ctx.closePath();
+
+        ctx.globalAlpha = r.opacity;
+        ctx.fillStyle = r.color;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+    }
+
+    // Draw light glow effects
+    if (lightsOn) {
+        let lightPositions = [
+            v3(-6, wallH - 0.2, -4),
+            v3(5, wallH - 0.2, -5),
+            v3(-7, wallH - 0.2, 4),
+            v3(2, wallH - 0.2, 3),
+            v3(8, wallH - 0.2, 4),
+        ];
+        for (let lp of lightPositions) {
+            let pp = project(lp);
+            if (pp && pp.z > 0) {
+                let sz = max(5, 200 / pp.z);
+                let glow = ctx.createRadialGradient(pp.x, pp.y, 0, pp.x, pp.y, sz);
+                glow.addColorStop(0, 'rgba(255,250,200,0.25)');
+                glow.addColorStop(0.5, 'rgba(255,240,180,0.08)');
+                glow.addColorStop(1, 'rgba(255,240,180,0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(pp.x - sz, pp.y - sz, sz*2, sz*2);
+            }
+        }
+    }
+
+    // Room labels
+    let labels = [
+        { pos: v3(-6, 3.2, -4), text: 'Living Room', color: '#64b5f6' },
+        { pos: v3(5, 3.2, -5), text: 'Kitchen', color: '#ffb74d' },
+        { pos: v3(-7, 3.2, 4), text: 'Master Bed', color: '#81c784' },
+        { pos: v3(2, 3.2, 3), text: 'Bedroom 2', color: '#ce93d8' },
+        { pos: v3(8, 3.2, 4), text: 'Bedroom 3', color: '#ef9a9a' },
+        { pos: v3(-8, 3.2, -9), text: 'Balcony', color: '#90caf9' },
+    ];
+
+    for (let label of labels) {
+        let pp = project(label.pos);
+        if (pp && pp.z > 0 && pp.z < 80) {
+            let fontSize = max(9, min(14, 400 / pp.z));
+            ctx.font = `${fontSize}px 'Segoe UI', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = label.color;
+            ctx.globalAlpha = max(0.3, min(1, 1 - (pp.z - 15) / 60));
+            ctx.fillText(label.text, pp.x, pp.y);
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    // Compass
+    drawCompass();
+
+    // FPS
+    let now = performance.now();
+    if (now - lastFpsTime > 500) {
+        lastFps = floor(frameCount / ((now - lastFpsTime) / 1000));
+        frameCount = 0;
+        lastFpsTime = now;
+    }
+
+    requestAnimationFrame(render);
+}
+
+function drawCompass() {
+    let cx = 60, cy = H - 80, r = 30;
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.fillStyle = 'rgba(20,20,50,0.8)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(100,140,255,0.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    let angle = -cam.ry;
+
+    // N arrow
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, -r+8);
+    ctx.lineTo(-5, 5);
+    ctx.lineTo(5, 5);
+    ctx.closePath();
+    ctx.fillStyle = '#e74c3c';
+    ctx.fill();
+
+    // S arrow
+    ctx.beginPath();
+    ctx.moveTo(0, r-8);
+    ctx.lineTo(-5, -5);
+    ctx.lineTo(5, -5);
+    ctx.closePath();
+    ctx.fillStyle = '#555';
+    ctx.fill();
+
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillText('N', 0, -r+4);
+    ctx.fillStyle = '#aaa';
+    ctx.fillText('S', 0, r);
+    ctx.fillText('E', r-2, 3);
+    ctx.fillText('W', -r+2, 3);
+
+    ctx.restore();
+    ctx.restore();
+}
+
+const wallH = 3.5;
+
+// ---- Mouse Controls ----
+let isDragging = false;
+let isRightDrag = false;
+let lastMx = 0, lastMy = 0;
+
+canvas.addEventListener('mousedown', e => {
+    isDragging = true;
+    isRightDrag = e.button === 2;
+    lastMx = e.clientX;
+    lastMy = e.clientY;
+});
+
+canvas.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    let dx = e.clientX - lastMx;
+    let dy = e.clientY - lastMy;
+    lastMx = e.clientX;
+    lastMy = e.clientY;
+
+    if (isRightDrag) {
+        // Pan
+        targetCam.tx -= dx * 0.03;
+        targetCam.ty += dy * 0.03;
+    } else {
+        // Rotate
+        targetCam.ry += dx * 0.005;
+        targetCam.rx += dy * 0.005;
+        targetCam.rx = max(-PI/2 + 0.1, min(0.1, targetCam.rx));
+    }
+});
+
+canvas.addEventListener('mouseup', () => { isDragging = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('wheel', e => {
+    targetCam.dist += e.deltaY * 0.02;
+    targetCam.dist = max(8, min(60, targetCam.dist));
+});
+
+// Touch support
+let lastTouches = [];
+canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    isDragging = true;
+    lastTouches = Array.from(e.touches);
+});
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    let touches = Array.from(e.touches);
+    if (touches.length === 1 && lastTouches.length === 1) {
+        let dx = touches[0].clientX - lastTouches[0].clientX;
+        let dy = touches[0].clientY - lastTouches[0].clientY;
+        targetCam.ry += dx * 0.005;
+        targetCam.rx += dy * 0.005;
+        targetCam.rx = max(-PI/2 + 0.1, min(0.1, targetCam.rx));
+    } else if (touches.length === 2 && lastTouches.length === 2) {
+        let d1 = sqrt((lastTouches[0].clientX - lastTouches[1].clientX)**2 + (lastTouches[0].clientY - lastTouches[1].clientY)**2);
+        let d2 = sqrt((touches[0].clientX - touches[1].clientX)**2 + (touches[0].clientY - touches[1].clientY)**2);
+        targetCam.dist *= d1 / d2;
+        targetCam.dist = max(8, min(60, targetCam.dist));
+    }
+    lastTouches = touches;
+});
+
+canvas.addEventListener('touchend', e => {
+    isDragging = false;
+    lastTouches = Array.from(e.touches);
+});
+
+// ---- UI Functions ----
+function setView(view) {
+    currentView = view;
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    if (view === 'orbit') {
+        targetCam.rx = -0.5;
+        targetCam.dist = 35;
+        targetCam.tx = 0;
+        targetCam.ty = 2;
+        targetCam.tz = 0;
+    } else if (view === 'top') {
+        targetCam.rx = -PI/2 + 0.05;
+        targetCam.ry = 0;
+        targetCam.dist = 30;
+        targetCam.tx = 0;
+        targetCam.ty = 0;
+        targetCam.tz = 0;
+    } else if (view === 'walkthrough') {
+        walkthroughT = 0;
+    }
+}
+
+function toggleRoof() {
+    showRoof = !showRoof;
+}
+
+function toggleLights() {
+    lightsOn = !lightsOn;
+}
+
+function explodeView() {
+    exploded = !exploded;
+}
+
+function focusRoom(room) {
+    currentView = 'orbit';
+    document.querySelectorAll('.ctrl-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.ctrl-btn').classList.add('active');
+
+    let pos = roomPositions[room];
+    if (pos) {
+        targetCam.tx = pos.x;
+        targetCam.ty = pos.y;
+        targetCam.tz = pos.z;
+        targetCam.dist = 15;
+        targetCam.rx = -0.4;
+    }
+}
+
+// ---- Loading ----
+setTimeout(() => {
+    document.getElementById('loading').style.opacity = 0;
+    setTimeout(() => {
+        document.getElementById('loading').style.display = 'none';
+    }, 800);
+}, 1500);
+
+// Start rendering
+render();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a04c7ff24915b1e3',t:'MTc4MDI5ODg4OA=='};var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
